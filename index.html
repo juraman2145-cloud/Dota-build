@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>.build — Dota 2</title>
-<meta name="build-release" content="1.0.0">
+<meta name="build-release" content="1.1.0">
 <meta name="description" content="Помощник игрока Dota 2: подбор покупок, драфт и разбор матчей.">
 <link rel="stylesheet" href="./app.css">
 <link rel="stylesheet" href="./training.css">
@@ -30,11 +30,19 @@
   </div>
   <p id="data-status" class="data-status" role="status"></p>
 </section>
-<section id="page-heroes" hidden><h2>Герои</h2><input id="hero-search" aria-label="Поиск героя" placeholder="Найти героя"><div id="hero-list" class="hero-list"></div></section>
+<section id="page-heroes" hidden><h2>Герои</h2><p class="data-status guide-coverage" id="guide-coverage"></p><input id="hero-search" aria-label="Поиск героя" placeholder="Найти героя"><div id="hero-list" class="hero-list"></div></section>
 <section id="page-build" hidden><h2>Подбор сборки</h2>
 <label class="field" for="hero">Твой герой</label><select id="hero"></select><img id="portrait" class="hero" alt="Герой">
 <label class="field" for="mode">Режим</label><select id="mode"><option>Turbo</option><option>Обычный режим</option></select>
 <label class="field" for="role">Позиция</label><select id="role"><option value="carry">1 — Керри</option><option value="mid">2 — Мид</option><option value="offlane">3 — Оффлейн</option><option value="soft">4 — Саппорт</option><option value="hard">5 — Полный саппорт</option></select>
+<div class="current-guide" id="current-guide" hidden>
+  <div class="guide-header"><h3>Готовая сборка</h3><small id="guide-source"></small></div>
+  <label for="guide-role" class="field">Позиция сборки</label><select id="guide-role"></select>
+  <p class="guide-mode" id="guide-mode-note"></p>
+  <div id="guide-stages"></div>
+  <button type="button" id="guide-apply">Добавить основу в инвентарь</button>
+  <div id="guide-current-stats"></div>
+</div>
 <details id="hero-guide" class="card"><summary>Способности и таланты героя</summary><div id="hero-guide-content"></div></details>
 <h3>Популярные покупки</h3><button class="secondary" id="popular">Загрузить из OpenDota</button><div id="popularity" aria-live="polite"></div>
 <h3>Инвентарь <small id="count"></small></h3><div id="inventory" class="inventory"></div><input id="search" placeholder="Поиск предметов" aria-label="Поиск предметов"><div id="catalog" class="catalog"></div><details class="card"><summary>Добавить свой предмет</summary>
@@ -179,4 +187,4 @@ updateHero();
 renderInventory();
 renderCatalog();
 renderBuilds();
-</script><script defer src="./match.js"></script><script defer src="./draft.js"></script><script defer src="./profile.js"></script><script defer src="./training.js"></script><script defer src="./config.js"></script><script defer src="./party.js"></script><script defer src="./cloud-builds.js"></script></body></html>
+</script><script defer src="./data/current-guides.js"></script><script defer src="./match.js"></script><script defer src="./current-guide.js"></script><script defer src="./draft.js"></script><script defer src="./profile.js"></script><script defer src="./training.js"></script><script defer src="./config.js"></script><script defer src="./party.js"></script><script defer src="./cloud-builds.js"></script></body></html>
