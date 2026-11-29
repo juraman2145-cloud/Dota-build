@@ -802,7 +802,11 @@ $('party-form').onsubmit = event => {
 };
 
 const savedMatch = readLocal(matchStorage);
-integrateCatalog(cachedCatalogs);
+const bundledGuides = window.DOTA_BUILD_GUIDES;
+integrateCatalog({
+  heroes: {...bundledGuides?.heroes, ...cachedCatalogs.heroes},
+  items: {...bundledGuides?.items, ...cachedCatalogs.items}
+});
 if (savedMatch) applyMatch(savedMatch);
 renderHeroes();
 renderPurchases();
