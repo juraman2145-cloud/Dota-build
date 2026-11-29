@@ -1,0 +1,119 @@
+.training-modes,
+.training-choices,
+.training-tasks {
+  display: grid;
+  gap: 8px;
+}
+
+.training-modes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+
+.training-modes button,
+.training-choices button {
+  margin: 0;
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.training-modes button {
+  padding: 7px 4px;
+  font-size: 12px;
+}
+
+.training-modes [aria-pressed="true"],
+.training-choices [aria-pressed="true"] {
+  outline: 2px solid #a78bfa;
+  outline-offset: -2px;
+  background: #37275a;
+}
+
+.training-card {
+  background: #171923;
+  border: 1px solid #3c374a;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.training-card h3 {
+  margin: 0 0 8px;
+}
+
+.training-card p {
+  margin: 7px 0;
+}
+
+.training-round-meta {
+  color: #c4b5fd;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.training-timer {
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: right;
+}
+
+.training-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 10px 0 6px;
+}
+
+.training-choices button {
+  font-size: 13px;
+  padding: 8px;
+}
+
+.training-item-image {
+  display: block;
+  border-radius: 6px;
+  width: 54px;
+  max-width: 100%;
+  margin: 0 auto 4px;
+}
+
+.training-frame > .training-item-image {
+  width: 80px;
+  margin: 12px 0 8px;
+}
+
+.training-choices [data-choice-result="correct"] {
+  background: #184231;
+  color: #d7fff0;
+  opacity: 1;
+  outline: 1px solid #6ed8a8;
+  outline-offset: -1px;
+}
+
+.training-choices [data-choice-result="wrong"] {
+  background: #512a3b;
+  color: #ffe4ee;
+  opacity: 1;
+  outline: 1px solid #d487a5;
+  outline-offset: -1px;
+}
+
+.training-summary {
+  color: #f0eaff;
+  font-weight: 700;
+}
+
+.training-audio-status,
+.training-feedback,
+.training-daily-status {
+  font-size: 13px;
+}
+
+.training-tasks progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: #a78bfa;
+  margin: 10px 0 6px;
+}

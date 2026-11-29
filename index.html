@@ -2,21 +2,90 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>.build — Dota 2</title>
-<style>
-*{box-sizing:border-box}body{background:#101117;color:#fff;font-family:Arial,sans-serif;margin:0;padding:16px}main{max-width:500px;margin:auto}h1{font-size:38px;margin-bottom:5px}h1 span{color:#a78bfa}p,small{color:#a5a8b8;line-height:1.45}section{background:#1c1e28;padding:16px;border-radius:16px;margin-top:16px}button,input,select{width:100%;padding:12px;margin-top:8px;border:0;border-radius:10px;font-size:16px}input,select{background:#292c38;color:white}button{background:#8055e9;color:white;font-weight:bold;cursor:pointer}button:disabled{opacity:.5;cursor:default}.hero{width:100%;border-radius:12px;margin-top:12px}.inventory,.catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;width:100%}.slot{width:100%;min-width:0;min-height:80px;margin:0;padding:6px;background:#12141c;border:1px dashed #454858;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;font-size:11px;overflow-wrap:anywhere;color:#9295a5}.filled{background:#292c38;border:1px solid #8055e9;color:white}.slot img,.catalog img{width:100%;border-radius:5px;margin-bottom:4px}.catalog{max-height:300px;overflow:auto}.catalog button{background:#292c38;font-size:11px;margin:0;padding:6px;min-width:0;overflow-wrap:anywhere}.card{background:#292c38;padding:12px;margin-top:12px;border-radius:10px}.delete{background:#49232e;color:#ff9aab}.secondary{background:#353143}.enemy-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.enemy-list label{font-size:12px;color:#a5a8b8}.enemy-list select{font-size:13px;padding:10px}.rec{display:grid;grid-template-columns:65px minmax(0,1fr);gap:10px;align-items:start;background:#292c38;border-radius:12px;padding:12px;margin:8px 0}.rec img{width:100%;border-radius:6px}.rec p{font-size:13px;margin:5px 0}.rec button{font-size:13px;padding:8px}.status{font-size:13px;color:#c4b5fd;min-height:18px;margin:8px 0}.version{font-size:12px;color:#a78bfa}label.field{display:block;color:#a5a8b8;font-size:13px;margin-top:12px}h2{font-size:21px}h3{font-size:17px}
-</style>
+<meta name="build-release" content="1.0.0">
+<meta name="description" content="Помощник игрока Dota 2: подбор покупок, драфт и разбор матчей.">
+<link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./training.css">
+<link rel="stylesheet" href="./party.css">
+<script defer src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
-<body><main>
-<h1><span>.</span>build</h1><p>DOTA 2 / BUILD ASSISTANT <span class="version">0.4</span></p>
-<section><h2>Создать сборку</h2>
+<body><header class="app-header"><div><button class="wordmark" data-open="home" aria-label=".build — главная"><span>.</span>build</button><button class="profile-shortcut" data-open="profile">Профиль</button></div></header><main>
+<section id="page-home" aria-labelledby="home-title">
+  <div class="welcome">
+    <div class="welcome-content">
+      <p>Твой персональный помощник в Dota 2</p>
+      <h1 id="home-title">Что покупать<br>в этом матче?</h1>
+      <button data-open="heroes">Выбрать героя <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+  <div class="home-grid">
+    <button data-open="match"><span aria-hidden="true">⚔</span><strong>Матч</strong><small>Сборка под противников</small></button>
+    <button data-open="draft"><span aria-hidden="true">◆</span><strong>Драфт</strong><small>Кого выбрать в команду</small></button>
+    <button data-open="profile"><span aria-hidden="true">▥</span><strong>Мои матчи</strong><small>Статистика и разбор</small></button>
+    <button data-open="training"><span aria-hidden="true">◈</span><strong>Тренировка</strong><small>Предметы, лор и звук</small></button>
+    <button data-open="daily"><span aria-hidden="true">✓</span><strong>Задания дня</strong><small>Личный прогресс</small></button>
+    <button data-open="party"><span aria-hidden="true">＋</span><strong>Собрать пати</strong><small>Приглашение в Telegram</small></button>
+  </div>
+  <p id="data-status" class="data-status" role="status"></p>
+</section>
+<section id="page-heroes" hidden><h2>Герои</h2><input id="hero-search" aria-label="Поиск героя" placeholder="Найти героя"><div id="hero-list" class="hero-list"></div></section>
+<section id="page-build" hidden><h2>Подбор сборки</h2>
 <label class="field" for="hero">Твой герой</label><select id="hero"></select><img id="portrait" class="hero" alt="Герой">
 <label class="field" for="mode">Режим</label><select id="mode"><option>Turbo</option><option>Обычный режим</option></select>
 <label class="field" for="role">Позиция</label><select id="role"><option value="carry">1 — Керри</option><option value="mid">2 — Мид</option><option value="offlane">3 — Оффлейн</option><option value="soft">4 — Саппорт</option><option value="hard">5 — Полный саппорт</option></select>
-<h3>Вражеские герои</h3><div id="enemies" class="enemy-list"></div><button id="recommend">Подобрать предметы</button><small>Подсказки по ручным правилам, не по актуальной статистике патча. Это ситуативные варианты, а не обязательный закуп.</small><div id="recommendations" aria-live="polite"></div>
-<h3>Инвентарь <small id="count"></small></h3><div id="inventory" class="inventory"></div><input id="search" placeholder="Поиск предметов" aria-label="Поиск предметов"><div id="catalog" class="catalog"></div><button class="secondary" id="custom">Добавить свой предмет</button><button id="save">Сохранить сборку</button><p class="status" id="status" aria-live="polite"></p>
-</section><section><h2>Мои сборки</h2><div id="saved"></div><small>Сборки хранятся на этом устройстве.</small></section></main>
+<details id="hero-guide" class="card"><summary>Способности и таланты героя</summary><div id="hero-guide-content"></div></details>
+<h3>Популярные покупки</h3><button class="secondary" id="popular">Загрузить из OpenDota</button><div id="popularity" aria-live="polite"></div>
+<h3>Инвентарь <small id="count"></small></h3><div id="inventory" class="inventory"></div><input id="search" placeholder="Поиск предметов" aria-label="Поиск предметов"><div id="catalog" class="catalog"></div><details class="card"><summary>Добавить свой предмет</summary>
+<form id="custom-item-form"><label for="custom-item-name">Название предмета</label><input id="custom-item-name" required maxlength="80">
+<button class="secondary" id="custom" type="submit">Добавить в инвентарь</button></form></details><button class="secondary" data-open="match">Перейти к противникам</button><button id="save">Сохранить сборку</button><p class="status" id="status" aria-live="polite"></p>
+</section><section id="page-match" hidden><div class="section-heading"><h2>Матч</h2><button class="secondary compact" id="new-match">Новый матч</button></div><small id="match-context" class="hero-context"></small>
+<h3>Следующая покупка</h3>
+<div class="field-grid">
+  <label for="match-stage">Стадия матча
+    <select id="match-stage"><option value="start">Старт</option><option value="early">Ранняя</option><option value="mid" selected>Средняя</option><option value="late">Поздняя</option></select>
+  </label>
+  <label for="match-gold">Золото на руках
+    <input id="match-gold" type="number" inputmode="numeric" min="0" max="99999" step="1" placeholder="Любая цена" aria-describedby="match-gold-error">
+  </label>
+</div>
+<p class="field-error" id="match-gold-error" hidden></p>
+<label class="field" for="priority">Цель покупки</label><select id="priority"><option value="">По ситуации</option><option value="damage">Урон</option><option value="survive">Выживаемость</option><option value="control">Защита от контроля</option><option value="push">Осада</option></select>
+<button id="recommend">Обновить рекомендации</button><div id="recommendations" aria-live="polite"></div>
+<button class="secondary compact" id="match-popular">Учесть популярные покупки героя</button><p class="data-status" id="match-popular-status" role="status"></p>
+<h3>Вражеские герои</h3><div id="enemies" class="enemy-list"></div><button class="secondary compact" data-open="draft">Открыть драфт</button>
+<h3>Купленные предметы</h3><label class="field" for="enemy-owner">Противник</label><select id="enemy-owner"></select>
+<label class="field" for="enemy-item">Предмет</label><input id="enemy-item" list="item-options" placeholder="Введи название"><datalist id="item-options"></datalist>
+<button class="secondary" id="record-item">Записать покупку</button><div id="enemy-purchases" class="enemy-items"></div><p id="match-status" role="status"></p>
+<button class="secondary" id="predict">Показать типичные покупки врагов</button><div id="predictions" aria-live="polite"></div>
+<button class="secondary" data-open="build">К инвентарю</button></section>
+<section id="page-saved" hidden><h2>Мои сборки</h2><div id="saved"></div><small>Сборки хранятся на этом устройстве.</small><div id="cloud-builds"></div></section>
+<section id="page-draft" hidden><h2>Драфт</h2><div id="draft-root"></div></section>
+<section id="page-profile" hidden><h2>Профиль игрока</h2><div id="profile-root"></div></section>
+<section id="page-training" hidden><h2>Тренировка</h2><div id="training-root"></div></section>
+<section id="page-daily" hidden><h2>Задания дня</h2><div id="daily-root"></div></section>
+<section id="page-party" hidden><h2>Собрать пати</h2>
+  <div id="party-queue"></div>
+  <h3>Приглашение в чат</h3>
+  <p>Подготовь приглашение и выбери чат, в который хочешь его отправить.</p>
+  <form id="party-form">
+    <div class="field-grid">
+      <label for="party-mode">Режим<select id="party-mode"><option>Рейтинг</option><option>Обычный</option><option>Turbo</option></select></label>
+      <label for="party-role">Ищу<select id="party-role"><option>Любая позиция</option><option>Керри</option><option>Мид</option><option>Оффлейнер</option><option>Саппорт 4</option><option>Саппорт 5</option></select></label>
+    </div>
+    <label class="field" for="party-note">Детали</label><input id="party-note" maxlength="180" placeholder="Например, Европа, играем вечером">
+    <button type="submit">Поделиться в Telegram</button>
+  </form>
+</section></main>
+<p id="notice" role="status" hidden></p>
+<nav aria-label="Основная навигация"><div class="nav-row">
+<button data-open="home" aria-current="page"><span aria-hidden="true">⌂</span>Главная</button>
+<button data-open="heroes"><span aria-hidden="true">♙</span>Герои</button>
+<button data-open="build"><span aria-hidden="true">▤</span>Подбор сборки</button>
+<button data-open="match"><span aria-hidden="true">⚔</span>Матч</button>
+<button data-open="saved"><span aria-hidden="true">◇</span>Мои сборки</button>
+</div></nav>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -26,15 +95,15 @@ const items={'Power Treads':'power_treads','Phase Boots':'phase_boots','Blink Da
 const roles={carry:'Керри',mid:'Мид',offlane:'Оффлейн',soft:'Саппорт',hard:'Полный саппорт'};
 let inventory=[],builds=[];try{const data=JSON.parse(localStorage.getItem('builds')||'[]');if(Array.isArray(data))builds=data.filter(b=>b&&Array.isArray(b.items));}catch{}
 function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;}
-function img(parent,url,alt,cls){const x=el('img',cls);x.src=url;x.alt=alt;x.onerror=()=>{x.hidden=true};parent.append(x);return x;}
+function img(parent,url,alt,cls){const x=el('img',cls);x.loading='lazy';x.decoding='async';x.src=url;x.alt=alt;x.onerror=()=>{x.hidden=true};parent.append(x);return x;}
 function option(select,name,value){const x=el('option','',name);x.value=value??name;select.append(x);}
 Object.keys(heroes).sort().forEach(name=>option($('hero'),name));
 for(let i=0;i<5;i++){const label=el('label','','Враг '+(i+1));const select=el('select');select.id='enemy'+i;option(select,'Не выбран','');Object.keys(heroes).sort().forEach(name=>option(select,name));label.append(select);$('enemies').append(label);}
-function updateHero(){const x=$('portrait');x.hidden=false;x.onerror=()=>x.hidden=true;x.src=CDN+'heroes/'+heroes[$('hero').value]+'.png';x.alt=$('hero').value;}
+function updateHero(){const x=$('portrait');const name=$('hero').value;const key=heroes[name];x.hidden=!key;x.onerror=()=>x.hidden=true;if(key)x.src=CDN+'heroes/'+key+'.png';else x.removeAttribute('src');x.alt=name;}
 function addImage(parent,name){const key=Object.keys(items).find(k=>k.toLowerCase()===String(name).toLowerCase());if(key)img(parent,CDN+'items/'+items[key]+'.png','');}
 function tile(parent,name){addImage(parent,name);parent.append(el('span','',name));}
-function makeSlot(name,i,editable){const s=el(editable?'button':'div','slot'+(name?' filled':''));if(name)tile(s,name);else{s.textContent='+';s.style.fontSize='24px';}if(editable){s.setAttribute('aria-label',name?'Убрать '+name:'Добавить предмет');s.onclick=()=>{if(name){inventory.splice(i,1);renderInventory();}else $('search').focus();};}return s;}
-function renderInventory(){$('inventory').replaceChildren();for(let i=0;i<6;i++)$('inventory').append(makeSlot(inventory[i],i,true));$('count').textContent=inventory.length+'/6';}
+function makeSlot(name,i,editable){const s=el(editable?'button':'div','slot'+(name?' filled':''));if(name)tile(s,name);else{s.textContent='+';s.style.fontSize='24px';}if(editable){s.setAttribute('aria-label',name?'Убрать '+name:'Добавить предмет');s.onclick=()=>{if(name){inventory.splice(i,1);renderInventory();$('inventory').children[i]?.focus({preventScroll:true});}else $('search').focus();};}return s;}
+function renderInventory(){$('inventory').replaceChildren();for(let i=0;i<6;i++)$('inventory').append(makeSlot(inventory[i],i,true));$('count').textContent=inventory.length+'/6';document.dispatchEvent(new Event('inventorychange'));}
 function status(s){$('status').textContent=s;}
 function addItem(name){if(!name)return;if(inventory.length>=6){status('Все 6 слотов заняты. Нажми на предмет, чтобы убрать его.');return;}inventory.push(name);renderInventory();status('Добавлен: '+name);}
 function renderCatalog(){$('catalog').replaceChildren();const q=$('search').value.toLowerCase().trim();Object.keys(items).filter(n=>n.toLowerCase().includes(q)).forEach(name=>{const b=el('button');tile(b,name);b.onclick=()=>addItem(name);$('catalog').append(b);});}
@@ -44,7 +113,7 @@ const rules=[
  {enemies:['Huskar','Necrophos','Lifestealer','Slark','Alchemist','Abaddon','Dazzle','Undying'],item:'Spirit Vessel',why:'Ситуативный ответ на сильное лечение и восстановление здоровья; учитывай вражеские развеивания.'},
  {enemies:['Zeus','Lina','Invoker','Skywrath Mage','Venomancer','Keeper of the Light'],item:'Pipe of Insight',roles:['offlane','soft','hard'],why:'Командная защита от магического урона; особенно полезна, если в команде её ещё нет.'},
  {enemies:['Zeus','Lina','Invoker','Silencer','Lion','Shadow Shaman','Skywrath Mage','Disruptor','Viper'],item:'Black King Bar',roles:['carry','mid','offlane'],why:'Помогает против многих эффектов контроля и магического урона, но не защищает от всех способностей.'},
- {enemies:['Silencer','Orchid'],item:'Manta Style',roles:['carry','mid'],why:'Базовое развеивание помогает снять многие эффекты безмолвия. Покупай, если предмет подходит твоему герою.'},
+ {enemies:['Silencer'],item:'Manta Style',roles:['carry','mid'],why:'Базовое развеивание помогает снять многие эффекты безмолвия. Покупай, если предмет подходит твоему герою.'},
  {enemies:['Sniper','Drow Ranger','Phantom Assassin','Clinkz','Riki'],item:'Ghost Scepter',roles:['soft','hard'],why:'Временная защита от обычных физических атак; опасайся магического урона и развеивания.'},
  {enemies:['Sniper','Drow Ranger','Razor','Riki','Slark','Viper'],item:'Force Staff',roles:['offlane','soft','hard'],why:'Дополнительная мобильность для спасения себя и союзников или выхода из опасной зоны.'},
  {enemies:['Phantom Lancer','Naga Siren','Chaos Knight','Terrorblade'],item:'Mjollnir',roles:['carry','mid','offlane'],why:'Может помочь героям, атакующим с руки, быстрее уничтожать группы иллюзий.'},
@@ -54,11 +123,60 @@ const rules=[
  {enemies:['Riki','Clinkz','Bounty Hunter'],item:'Sentry Ward',roles:['soft','hard','offlane'],why:'Обнаружение невидимых целей и вардов в зоне действия.'},
  {enemies:['Oracle','Dazzle','Necrophos','Abaddon'],item:'Nullifier',roles:['carry','mid','offlane'],why:'Может снимать подходящие положительные эффекты и защитные предметы. Не снимает все спасательные способности.'}
 ];
-function getRecommendations(enemies,role,hero){const result=[];for(const rule of rules){const matched=enemies.filter(n=>rule.enemies.includes(n));if(!matched.length||rule.roles&&!rule.roles.includes(role))continue;result.push({item:rule.item,matched,why:rule.why});}return result.sort((a,b)=>b.matched.length-a.matched.length);}
+function getRecommendations(enemies,role){const result=[];for(const rule of rules){const matched=enemies.filter(n=>rule.enemies.includes(n));if(!matched.length||rule.roles&&!rule.roles.includes(role))continue;result.push({item:rule.item,matched,why:rule.why});}return result.sort((a,b)=>b.matched.length-a.matched.length);}
 function selectedEnemies(){return Array.from({length:5},(_,i)=>$('enemy'+i).value).filter(Boolean);}
-function recommend(){const root=$('recommendations');root.replaceChildren();const enemies=selectedEnemies();if(!enemies.length){root.append(el('p','','Выбери хотя бы одного противника.'));return;}if(new Set(enemies).size!==enemies.length||enemies.includes($('hero').value)){root.append(el('p','','Выбери разных врагов, не включая своего героя.'));return;}const recs=getRecommendations(enemies,$('role').value,$('hero').value);if(!recs.length){root.append(el('p','','Для этого сочетания пока нет правил. Выбери предметы вручную.'));return;}for(const r of recs){const card=el('div','rec');const visual=el('div');addImage(visual,r.item);const text=el('div');text.append(el('strong','',r.item),el('p','','Против: '+r.matched.join(', ')),el('p','',r.why));const b=el('button','','В инвентарь');b.onclick=()=>addItem(r.item);text.append(b);card.append(visual,text);root.append(card);}}
 function persist(next){try{localStorage.setItem('builds',JSON.stringify(next));builds=next;return true;}catch{status('Не удалось сохранить данные на устройстве.');return false;}}
-function saveBuild(){if(!inventory.length){status('Добавь хотя бы один предмет.');return;}if(!persist([...builds,{hero:$('hero').value,mode:$('mode').value,role:$('role').value,enemies:[...new Set(selectedEnemies())],items:[...inventory]}]))return;inventory=[];renderInventory();renderBuilds();status('Сборка сохранена.');}
-function renderBuilds(){const root=$('saved');root.replaceChildren();if(!builds.length)root.textContent='Пока нет сборок';builds.forEach((build,i)=>{const card=el('div','card');card.append(el('h3','',build.hero+' — '+build.mode));if(roles[build.role])card.append(el('small','',roles[build.role]));if(Array.isArray(build.enemies)&&build.enemies.length)card.append(el('p','','Против: '+build.enemies.join(', ')));if(heroes[build.hero])img(card,CDN+'heroes/'+heroes[build.hero]+'.png',build.hero,'hero');const grid=el('div','inventory');for(let j=0;j<6;j++)grid.append(makeSlot(build.items[j],j,false));const del=el('button','delete','Удалить сборку');del.onclick=()=>{if(persist(builds.filter((_,n)=>n!==i)))renderBuilds();};card.append(grid,del);root.append(card);});}
-$('hero').onchange=()=>{updateHero();$('recommendations').replaceChildren();};$('role').onchange=()=> $('recommendations').replaceChildren();$('enemies').onchange=()=> $('recommendations').replaceChildren();$('search').oninput=renderCatalog;$('recommend').onclick=recommend;$('save').onclick=saveBuild;$('custom').onclick=()=>{const name=prompt('Название предмета');if(name&&name.trim())addItem(name.trim());};updateHero();renderInventory();renderCatalog();renderBuilds();
-</script></body></html>
+function saveBuild(){
+  if(!inventory.length){status('Добавь хотя бы один предмет.');return;}
+  const build={hero:$('hero').value,mode:$('mode').value,role:$('role').value,enemies:[...new Set(selectedEnemies())],items:[...inventory]};
+  document.dispatchEvent(new CustomEvent('savebuild',{detail:build}));
+  if(!persist([...builds,build]))return;
+  renderBuilds();
+  status('Сборка сохранена.');
+}
+function renderBuilds(){
+  const root=$('saved');
+  root.replaceChildren();
+  if(!builds.length){
+    root.textContent='Пока нет сборок';
+    return;
+  }
+  for(const build of builds){
+    const card=el('div','card');
+    const title=[build.hero,build.mode].filter(value=>typeof value==='string'&&value.trim()).join(' · ');
+    card.append(el('h3','',title||'Сохранённая сборка'));
+    if(Object.hasOwn(roles,build.role))card.append(el('small','',roles[build.role]));
+    const opponents=Array.isArray(build.enemies)?build.enemies.filter(Boolean):[];
+    if(opponents.length)card.append(el('p','','Против: '+opponents.join(', ')));
+    if(Object.hasOwn(heroes,build.hero))img(card,CDN+'heroes/'+heroes[build.hero]+'.png',build.hero,'hero');
+    const grid=el('div','inventory');
+    for(let index=0;index<6;index++)grid.append(makeSlot(build.items[index],index,false));
+    const open=el('button','secondary','Открыть сборку');
+    open.onclick=()=>document.dispatchEvent(new CustomEvent('openbuild',{detail:build}));
+    const remove=el('button','delete','Удалить сборку');
+    remove.onclick=()=>document.dispatchEvent(new CustomEvent('deletebuild',{detail:build}));
+    card.append(grid,open,remove);
+    root.append(card);
+  }
+}
+$('hero').onchange=updateHero;
+$('search').oninput=renderCatalog;
+$('save').onclick=saveBuild;
+$('custom-item-form').onsubmit=event=>{
+  event.preventDefault();
+  const input=$('custom-item-name');
+  const name=input.value.trim();
+  if(!name){
+    status('Введи название предмета.');
+    input.focus();
+    return;
+  }
+  const previous=inventory.length;
+  addItem(name);
+  if(inventory.length>previous)input.value='';
+};
+updateHero();
+renderInventory();
+renderCatalog();
+renderBuilds();
+</script><script defer src="./match.js"></script><script defer src="./draft.js"></script><script defer src="./profile.js"></script><script defer src="./training.js"></script><script defer src="./config.js"></script><script defer src="./party.js"></script><script defer src="./cloud-builds.js"></script></body></html>

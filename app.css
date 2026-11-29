@@ -1,0 +1,181 @@
+:root {
+  color-scheme: dark;
+  --bg: #0e1120;
+  --surface: #171c30;
+  --raised: #202741;
+  --border: #34405c;
+  --muted: #acb7d0;
+  --text: #f7f8ff;
+  --accent: #b6f47c;
+  --accent-text: #131f13;
+  --bottom-inset: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px));
+  --top-inset: max(env(safe-area-inset-top), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  min-width: 0;
+  margin: 0;
+  background: var(--bg) radial-gradient(ellipse at top, #26294a 0%, transparent 540px) no-repeat;
+  color: var(--text);
+  font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+  padding: 0 0 calc(92px + var(--bottom-inset));
+}
+main { width: min(100%, 720px); margin-inline: auto; padding: 0 14px; }
+.app-header { padding: calc(10px + var(--top-inset)) 14px 8px; }
+.app-header > div { max-width: 692px; margin: auto; display: flex; align-items: center; justify-content: space-between; }
+button, input, select { font: inherit; color: inherit; }
+button {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--accent-text);
+  background: var(--accent);
+  padding: 10px 13px;
+  min-height: 44px;
+  width: 100%;
+  margin-top: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+button.wordmark, button.profile-shortcut { width: auto; margin: 0; }
+button.wordmark { color: var(--text); font-size: 30px; letter-spacing: -1.6px; background: none; padding: 0; }
+.wordmark span { color: var(--accent); }
+button.profile-shortcut, .secondary { color: var(--text); background: var(--raised); border-color: var(--border); }
+button.compact { width: auto; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { font-size: clamp(31px, 7vw, 52px); letter-spacing: -.045em; line-height: 1; margin-bottom: 19px; }
+h2 { font-size: 24px; letter-spacing: -.035em; margin-bottom: 14px; }
+h3 { font-size: 16px; margin: 20px 0 6px; }
+p, small, label { color: var(--muted); }
+p { margin-bottom: 10px; }
+a { color: var(--accent); }
+main > section {
+  background: var(--surface);
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin-top: 7px;
+}
+#page-home { background: none; padding: 0; border: 0; }
+.welcome {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: linear-gradient(92deg, #161d32 2%, #181f31 32%, #171e33aa 62%, #171e3322),
+    url("https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/juggernaut.png") right center / auto 108% no-repeat,
+    #1d2441;
+  min-height: 205px;
+  display: flex;
+  align-items: center;
+}
+.welcome-content { padding: 17px; max-width: 100%; }
+.welcome-content p { font-size: 12px; margin-bottom: 10px; color: #dbe5fd; }
+.welcome-content button { width: auto; font-size: 13px; }
+.welcome-content button span { margin-left: 6px; }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 9px; }
+.home-grid button { background: var(--surface); color: var(--text); border-color: var(--border); text-align: left; margin: 0; padding: 10px 12px; min-height: 91px; }
+.home-grid button > span { color: var(--accent); font-size: 20px; line-height: 1.15; }
+.home-grid strong, .home-grid small { display: block; }
+.home-grid small { margin-top: 1px; font-size: 12px; font-weight: 400; }
+.data-status { color: var(--muted); font-size: 12px; padding: 10px 2px 0; }
+input, select {
+  width: 100%;
+  min-width: 0;
+  margin-top: 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #11182a;
+  min-height: 44px;
+  padding: 8px 10px;
+}
+input::placeholder { color: #8996b1; }
+.field { display: block; margin-top: 10px; }
+.field-grid, .enemy-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.field-grid label, .enemy-list label { font-size: 13px; }
+.enemy-list select { font-size: 13px; }
+.hero {
+  width: 100%;
+  max-height: 190px;
+  object-fit: cover;
+  object-position: center 42%;
+  border-radius: 10px;
+  margin-top: 8px;
+}
+.inventory, .catalog { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; margin: 9px 0; }
+.catalog { max-height: 340px; overflow: auto; }
+.slot, .catalog button {
+  min-width: 0;
+  margin: 0;
+  padding: 5px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 11px;
+}
+.slot {
+  border: 1px dashed var(--border);
+  background: #11182a;
+  border-radius: 9px;
+  color: var(--muted);
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.filled, .catalog button { background: var(--raised); color: var(--text); border: 1px solid var(--border); }
+.slot img, .catalog img { width: 100%; max-width: 84px; display: block; margin: 0 auto 4px; border-radius: 4px; }
+.card, .rec {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  padding: 11px;
+  border-radius: 12px;
+  margin: 7px 0;
+}
+.card h3, .rec h3 { margin-top: 0; }
+.delete { color: #ffc3cd; background: #482735; }
+.rec { display: grid; grid-template-columns: 57px minmax(0,1fr); gap: 10px; align-items: start; }
+.rec img { width: 100%; border-radius: 5px; }
+.rec p, .rec button { font-size: 13px; }
+.rec p { margin: 4px 0; overflow-wrap: anywhere; }
+.rec.priority { border-color: #88b96d; }
+.rec small { color: var(--accent); }
+.status { font-size: 13px; color: var(--accent); margin-top: 8px; }
+.hero-list { display: grid; grid-template-columns: repeat(auto-fill,minmax(112px,1fr)); gap: 8px; margin-top: 11px; }
+.hero-list button { margin: 0; color: var(--text); background: var(--raised); padding: 5px; font-size: 12px; }
+.hero-list img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 5px; margin-bottom: 4px; }
+.enemy-items { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.enemy-items button { width: auto; margin: 0; font-size: 12px; max-width: 100%; }
+.hero-context { display: block; }
+nav { position: fixed; z-index: 2; bottom: 0; inset-inline: 0; background: #141a2c; border-top: 1px solid var(--border); padding: 6px 8px calc(6px + var(--bottom-inset)); }
+.nav-row { max-width: 692px; margin-inline: auto; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px; }
+nav button { color: var(--muted); background: transparent; margin: 0; padding: 3px 1px; min-height: 49px; font-size: 10px; line-height: 1.15; }
+nav button[aria-current="page"] { background: #27334a; color: var(--accent); }
+nav span { display: block; font-size: 18px; line-height: 22px; }
+#notice { position: fixed; z-index: 3; inset-inline: 0; bottom: calc(70px + var(--bottom-inset)); margin: auto; padding: 8px 13px; max-width: 90vw; width: max-content; border: 1px solid var(--border); border-radius: 10px; background: var(--raised); color: var(--text); pointer-events: none; }
+@media (min-width: 640px) {
+  .home-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .welcome-content { padding: 27px; }
+  .welcome { min-height: 239px; }
+}
+.draft-options { display: grid; grid-template-columns: repeat(2,minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+.draft-options button { margin: 0; font-size: 12px; }
+.draft-results { margin-top: 12px; }
+summary { cursor: pointer; min-height: 32px; font-weight: 700; padding: 4px 0; }
+#hero-guide { margin-top: 11px; }
+#hero-guide-content { margin-top: 6px; }
+.ability-row { border-top: 1px solid var(--border); padding: 6px 0; }
+.ability-row summary { display: flex; align-items: center; gap: 8px; }
+.ability-row summary img { width: 30px; border-radius: 5px; }
+.ability-row p { margin: 4px 0; }
+.talent-list { padding-inline-start: 20px; color: var(--muted); }
+.section-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.section-heading :is(h2, button) { margin: 0; }
+.section-heading button { font-size: 12px; }
+.field-error { color: #ffc3cd; font-size: 13px; margin: 6px 0; }
+input[aria-invalid="true"] { border-color: #d6778a; }
+html { scroll-padding-bottom: calc(76px + var(--bottom-inset)); }
