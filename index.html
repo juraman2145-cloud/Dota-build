@@ -1,184 +1,142 @@
+alert(‘Все 6 слотов заняты’);
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>.build — Dota 2</title>
-<style>
-* { box-sizing: border-box; }
-body {
-  background: #101117;
-  color: #ffffff;
-  font-family: Arial, sans-serif;
-  margin: 0;
-  padding: 20px;
-}
-main { max-width: 500px; margin: auto; }
-h1 { font-size: 38px; margin-bottom: 5px; }
-h1 span { color: #a78bfa; }
-p { color: #9295a5; }
-section {
-  background: #1c1e28;
-  padding: 18px;
-  border-radius: 16px;
-  margin-top: 16px;
-}
-input, select, button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 10px;
-  border: 0;
-  border-radius: 10px;
-  font-size: 16px;
-}
-input, select {
-  background: #292c38;
-  color: white;
-}
-button {
-  background: #8055e9;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-}
-.item {
-  background: #292c38;
-  padding: 12px;
-  margin-top: 8px;
-  border-radius: 10px;
-}
-</style>
-</head>
-<body>
-<main>
-<h1><span>.</span>build</h1>
-<p>Твой персональный помощник в Dota 2</p>
-
-<section>
-<h2>Создать сборку</h2>
-
-<select id="hero">
-<option>Abaddon</option>
-<option>Axe</option>
-<option>Bounty Hunter</option>
-<option>Juggernaut</option>
-<option>Ogre Magi</option>
-<option>Phantom Assassin</option>
-<option>Sniper</option>
-<option>Venomancer</option>
-<option>Windranger</option>
-<option>Wraith King</option>
-</select>
-
-<select id="mode">
-<option>Turbo</option>
-<option>Обычный режим</option>
-</select>
-
-<input id="item" placeholder="Название предмета"
-list="items">
-
-<datalist id="items">
-<option>Power Treads</option>
-<option>Phase Boots</option>
-<option>Blink Dagger</option>
-<option>Black King Bar</option>
-<option>Armlet of Mordiggian</option>
-<option>Daedalus</option>
-<option>Butterfly</option>
-<option>Desolator</option>
-<option>Bloodthorn</option>
-<option>Abyssal Blade</option>
-<option>Refresher Orb</option>
-</datalist>
-
-<button onclick="addItem()">+ Добавить предмет</button>
-<div id="inventory"></div>
-<button onclick="saveBuild()">Сохранить сборку</button>
-</section>
-
-<section>
-<h2>Мои сборки</h2>
-<div id="saved"></div>
-</section>
-</main>
-
-<script>
-const $ = id => document.getElementById(id);
-let inventory = [];
-let builds = [];
-try {
-  builds = JSON.parse(localStorage.getItem('builds') || '[]');
-} catch {}
-
-function renderItems() {
-  $('inventory').replaceChildren();
-  inventory.forEach((name, i) => {
-    const row = document.createElement('div');
-    row.className = 'item';
-    row.textContent = name + ' ×';
-    row.onclick = () => {
-      inventory.splice(i, 1);
-      renderItems();
-    };
-    $('inventory').append(row);
-  });
-}
-
-function addItem() {
-  const name = $('item').value.trim();
-  if (!name) return;
-  if (inventory.length >= 6) {
-    alert('Максимум 6 предметов');
     return;
+
   }
+
   inventory.push(name);
-  $('item').value = '';
+
+  $(‘item’).value = ‘’;
+
   renderItems();
+
+}
+
+function persist(next) {
+
+  try {
+
+    localStorage.setItem(‘builds’, JSON.stringify(next));
+
+    builds = next;
+
+    return true;
+
+  } catch {
+
+    alert(‘Не удалось сохранить сборки на устройстве’);
+
+    return false;
+
+  }
+
 }
 
 function saveBuild() {
+
   if (!inventory.length) {
-    alert('Добавь хотя бы один предмет');
+
+    alert(‘Добавь хотя бы один предмет’);
+
     return;
+
   }
-  builds.push({
-    hero: $('hero').value,
-    mode: $('mode').value,
+
+  const next = [...builds, {
+
+    hero: $(‘hero’).value,
+
+    mode: $(‘mode’).value,
+
     items: [...inventory]
-  });
-  localStorage.setItem('builds', JSON.stringify(builds));
+
+  }];
+
+  if (!persist(next)) return;
+
   inventory = [];
+
   renderItems();
+
   renderBuilds();
+
 }
 
 function renderBuilds() {
-  $('saved').replaceChildren();
+
+  $(‘saved’).replaceChildren();
+
+  if (!builds.length) {
+
+    $(‘saved’).textContent = ‘Пока нет сохранённых сборок’;
+
+  }
+
   builds.forEach((build, i) => {
-    const row = document.createElement('div');
-    row.className = 'item';
 
-    const name = document.createElement('strong');
-    name.textContent = build.hero + ' — ' + build.mode;
+    const row = document.createElement(‘div’);
 
-    const items = document.createElement('p');
-    items.textContent = build.items.join(', ');
+    row.className = ‘item’;
 
-    const del = document.createElement('button');
-    del.textContent = 'Удалить';
+    const name = document.createElement(‘strong’);
+
+    name.textContent = build.hero + ‘ — ‘ + build.mode;
+
+    const grid = document.createElement(‘div’);
+
+    grid.className = ‘inventory’;
+
+    for (let j = 0; j < 6; j++) {
+
+      const slot = document.createElement(‘div’);
+
+      slot.className = ‘slot’;
+
+      if (build.items[j]) {
+
+        slot.classList.add(‘filled’);
+
+        slot.textContent = build.items[j];
+
+      } else {
+
+        slot.textContent = ‘Пусто’;
+
+      }
+
+      grid.append(slot);
+
+    }
+
+    const del = document.createElement(‘button’);
+
+    del.className = ‘delete’;
+
+    del.textContent = ‘Удалить сборку’;
+
     del.onclick = () => {
-      builds.splice(i, 1);
-      localStorage.setItem('builds', JSON.stringify(builds));
-      renderBuilds();
+
+      const next = builds.filter((_, n) => n !== i);
+
+      if (persist(next)) renderBuilds();
+
     };
 
-    row.append(name, items, del);
-    $('saved').append(row);
+    row.append(name, grid, del);
+
+    $(‘saved’).append(row);
+
   });
+
 }
+
+renderItems();
+
 renderBuilds();
+
 </script>
+
 </body>
+
 </html>
+      
