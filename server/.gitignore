@@ -1,0 +1,6 @@
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*

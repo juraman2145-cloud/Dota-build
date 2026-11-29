@@ -6,6 +6,7 @@
 <title>.build — Dota 2</title>
 <link rel="stylesheet" href="./app.css">
 <link rel="stylesheet" href="./training.css">
+<link rel="stylesheet" href="./party.css">
 <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body><header class="app-header"><div><button class="wordmark" data-open="home" aria-label=".build — главная"><span>.</span>build</button><button class="profile-shortcut" data-open="profile">Профиль</button></div></header><main>
@@ -53,12 +54,14 @@
 <button class="secondary" id="record-item">Записать покупку</button><div id="enemy-purchases" class="enemy-items"></div><p id="match-status" role="status"></p>
 <button class="secondary" id="predict">Показать типичные покупки врагов</button><div id="predictions" aria-live="polite"></div>
 <button class="secondary" data-open="build">К инвентарю</button></section>
-<section id="page-saved" hidden><h2>Мои сборки</h2><div id="saved"></div><small>Сборки хранятся на этом устройстве.</small></section>
+<section id="page-saved" hidden><h2>Мои сборки</h2><div id="saved"></div><small>Сборки хранятся на этом устройстве.</small><div id="cloud-builds"></div></section>
 <section id="page-draft" hidden><h2>Драфт</h2><div id="draft-root"></div></section>
 <section id="page-profile" hidden><h2>Профиль игрока</h2><div id="profile-root"></div></section>
 <section id="page-training" hidden><h2>Тренировка</h2><div id="training-root"></div></section>
 <section id="page-daily" hidden><h2>Задания дня</h2><div id="daily-root"></div></section>
 <section id="page-party" hidden><h2>Собрать пати</h2>
+  <div id="party-queue"></div>
+  <h3>Приглашение в чат</h3>
   <p>Подготовь приглашение и выбери чат, в который хочешь его отправить.</p>
   <form id="party-form">
     <div class="field-grid">
@@ -137,4 +140,4 @@ updateHero();
 renderInventory();
 renderCatalog();
 renderBuilds();
-</script><script defer src="./match.js"></script><script defer src="./draft.js"></script><script defer src="./profile.js"></script><script defer src="./training.js"></script></body></html>
+</script><script defer src="./match.js"></script><script defer src="./draft.js"></script><script defer src="./profile.js"></script><script defer src="./training.js"></script><script defer src="./config.js"></script><script defer src="./party.js"></script><script defer src="./cloud-builds.js"></script></body></html>
