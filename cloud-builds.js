@@ -7,6 +7,11 @@
   const storageKey = 'dotbuild_builds_v1';
   const backupVersion = 1;
   const valueLimit = 4096;
+  const compressedPrefix = 'gzip1:';
+  const compressedByteLimit = Math.floor((valueLimit - compressedPrefix.length) / 4) * 3;
+  const decodedByteLimit = 1024 * 1024;
+  const canExpand = typeof DecompressionStream === 'function';
+  const canCompress = canExpand && typeof CompressionStream === 'function';
   const sdk = window.Telegram?.WebApp;
   const cloud = sdk?.initData && sdk.isVersionAtLeast?.('6.9') ? sdk.CloudStorage : null;
   const controls = el('details', 'card');
@@ -22,7 +27,6 @@
   }
 
   const explanation = el('p', '', 'Переноси сохранённые сборки между устройствами с одним аккаунтом Telegram. Восстановление добавит сборки к списку на этом устройстве.');
-  const limit = el('small', '', 'Размер копии ограничен 4096 символами.');
   const save = el('button', 'secondary', 'Сохранить копию');
   const restore = el('button', 'secondary', 'Восстановить сборки');
   const message = el('p', 'status');
@@ -32,7 +36,7 @@
   const replace = el('button', '', 'Заменить копию');
   const cancel = el('button', 'secondary', 'Отмена');
   confirmation.append(replace, cancel);
-  controls.append(explanation, limit, save, restore, message, confirmation);
+  controls.append(explanation, save, restore, message, confirmation);
 
   let busy = false;
   let pendingReplacement;
@@ -73,6 +77,7 @@
     } finally {
       busy = false;
       syncControls();
+      if (pendingReplacement) replace.focus();
     }
   }
 
@@ -109,9 +114,53 @@
     return normalized;
   }
 
-  function decode(snapshot) {
+  async function boundedBytes(stream, limit) {
+    const reader = stream.getReader();
+    const chunks = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > limit) {
+          await reader.cancel().catch(() => {});
+          return null;
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return bytes;
+  }
+
+  async function encode(json) {
+    if (json.length <= valueLimit) return json;
+    if (!canCompress) return null;
+    const data = new Blob([json]);
+    if (data.size > decodedByteLimit) return null;
+    const gzip = data.stream().pipeThrough(new CompressionStream('gzip'));
+    const bytes = await boundedBytes(gzip, compressedByteLimit);
+    return bytes ? compressedPrefix + btoa(String.fromCharCode(...bytes)) : null;
+  }
+
+  async function decode(snapshot) {
     if (typeof snapshot !== 'string' || snapshot.length > valueLimit) return null;
     try {
+      if (snapshot.startsWith(compressedPrefix)) {
+        const bytes = Uint8Array.from(atob(snapshot.slice(compressedPrefix.length)), char => char.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const data = await boundedBytes(stream, decodedByteLimit);
+        if (!data) return null;
+        snapshot = new TextDecoder('utf-8', {fatal: true}).decode(data);
+      }
       const data = JSON.parse(snapshot);
       if (data?.version !== backupVersion || !Array.isArray(data.builds)) return null;
       const entries = data.builds.map(normalizeBuild);
@@ -150,17 +199,19 @@
       message.textContent = 'Не удалось подготовить копию. В списке есть сборка неизвестного формата.';
       return;
     }
-    const snapshot = JSON.stringify({version: backupVersion, builds: entries});
-    if (snapshot.length > valueLimit) {
-      message.textContent = 'Сборки не помещаются в одну копию Telegram. Предыдущая копия сохранена.';
-      return;
-    }
-    void run('Проверяем копию в Telegram…', 'Не удалось сохранить копию в Telegram.', async () => {
+    void run('Подготавливаем копию…', 'Не удалось сохранить копию в Telegram.', async () => {
+      const snapshot = await encode(JSON.stringify({version: backupVersion, builds: entries}));
+      if (!snapshot) {
+        message.textContent = canCompress
+          ? 'Сборки не помещаются в одну копию Telegram.'
+          : 'Для такой большой копии нужен Telegram с поддержкой сжатия. Попробуй обновить приложение.';
+        return;
+      }
       const existing = await cloudCall('getItem', storageKey);
       if (existing === snapshot) {
         message.textContent = 'Такая копия уже сохранена.';
       } else if (existing) {
-        pendingReplacement = snapshot;
+        pendingReplacement = {snapshot, existing};
         message.textContent = 'В Telegram уже есть копия. Заменить её сборками с этого устройства?';
       } else {
         await store(snapshot);
@@ -170,9 +221,19 @@
 
   replace.onclick = () => {
     if (!pendingReplacement || busy) return;
-    const snapshot = pendingReplacement;
+    const {snapshot, existing} = pendingReplacement;
     pendingReplacement = undefined;
-    void run('Сохраняем копию…', 'Не удалось сохранить копию в Telegram.', () => store(snapshot));
+    void run('Сохраняем копию…', 'Не удалось сохранить копию в Telegram.', async () => {
+      const current = await cloudCall('getItem', storageKey);
+      if (current === snapshot) {
+        message.textContent = 'Такая копия уже сохранена.';
+      } else if (current !== existing) {
+        pendingReplacement = {snapshot, existing: current};
+        message.textContent = 'Копия в Telegram изменилась. Заменить её сборками с этого устройства?';
+      } else {
+        await store(snapshot);
+      }
+    });
   };
 
   cancel.onclick = () => {
@@ -190,7 +251,11 @@
         message.textContent = 'В Telegram ещё нет резервной копии.';
         return;
       }
-      const entries = decode(snapshot);
+      if (!canExpand && typeof snapshot === 'string' && snapshot.startsWith(compressedPrefix)) {
+        message.textContent = 'Этот Telegram не поддерживает сжатые копии. Обнови приложение или открой .build на другом устройстве.';
+        return;
+      }
+      const entries = await decode(snapshot);
       if (!entries) {
         message.textContent = 'Формат копии не поддерживается. Локальные сборки сохранены.';
         return;

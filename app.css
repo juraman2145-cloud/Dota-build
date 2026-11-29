@@ -176,3 +176,6 @@ summary { cursor: pointer; min-height: 32px; font-weight: 700; padding: 4px 0; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .section-heading :is(h2, button) { margin: 0; }
 .section-heading button { font-size: 12px; }
+.field-error { color: #ffc3cd; font-size: 13px; margin: 6px 0; }
+input[aria-invalid="true"] { border-color: #d6778a; }
+html { scroll-padding-bottom: calc(76px + var(--bottom-inset)); }

@@ -172,16 +172,18 @@ function alreadyOwned(name) {
 function purchaseDetails(name, gold) {
   const key = items[name];
   const item = itemInfo.get(key);
-  if (!item || !Number.isInteger(item.cost)) return {lines: [], affordable: null};
+  if (!item || !Number.isInteger(item.cost)) return {lines: [], affordable: null, slots: []};
   const ownedKeys = inventory.map(name => items[name]);
   const remaining = [];
+  const slots = [];
   let paid = 0;
   const components = Array.isArray(item.components) ? item.components : [];
   for (const component of components) {
     const owned = ownedKeys.indexOf(component);
     const data = itemInfo.get(component);
     if (owned >= 0 && data && Number.isInteger(data.cost)) {
-      ownedKeys.splice(owned, 1);
+      ownedKeys[owned] = undefined;
+      slots.push(owned);
       paid += data.cost;
     } else if (data && data.dname) {
       remaining.push(data);
@@ -198,13 +200,22 @@ function purchaseDetails(name, gold) {
   } else if (affordable) {
     lines.push('Хватает золота.');
   }
-  return {lines, affordable};
+  return {lines, affordable, slots};
 }
 
 let currentPopularity;
 function renderCounters() {
   const root = $('recommendations');
   root.replaceChildren();
+  const goldInput = $('match-gold');
+  const goldError = $('match-gold-error');
+  goldInput.setAttribute('aria-invalid', String(!goldInput.validity.valid));
+  goldError.hidden = goldInput.validity.valid;
+  goldError.textContent = goldError.hidden ? '' : 'Введи целое число от 0 до 99 999.';
+  if (!goldError.hidden) {
+    root.append(el('p', '', 'Исправь сумму золота, чтобы увидеть рекомендации.'));
+    return;
+  }
   const enemies = selectedEnemies();
   const hero = $('hero').value;
   if (new Set(enemies).size !== enemies.length || enemies.includes(hero)) {
@@ -248,7 +259,7 @@ function renderCounters() {
   if (currentPopularity && stageKey) {
     for (const [index, pick] of topItems(currentPopularity, stageKey, 4).entries()) {
       const key = items[pick.name];
-      if (bootItems.has(key) && inventory.some(name => bootItems.has(items[name]))) continue;
+      if (bootItems.has(key) && !fitsBoots(pick.name)) continue;
       suggest(pick.name, 'Частая покупка героя на этой стадии по выборке OpenDota.', 3 - index * 0.5);
     }
   }
@@ -268,20 +279,45 @@ function renderCounters() {
     gear.unshift(available);
   }
   for (const [index, entry] of gear.entries()) {
-    root.append(recommendationCard(entry.item, [...entry.details.reasons, ...entry.price.lines], index === 0));
+    root.append(recommendationCard(entry, index === 0));
   }
   const utility = ranked.filter(entry => entry.utility);
   if (utility.length) {
     root.append(el('h3', '', 'Расходники по ситуации'));
     for (const entry of utility) {
-      root.append(recommendationCard(entry.item, [...entry.details.reasons, ...entry.price.lines], false));
+      root.append(recommendationCard(entry, false));
     }
   }
-  if (!ranked.length) root.append(el('p', '', 'Укажи противников, их покупки или цель покупки. Можно загрузить статистику героя в подборе сборки.'));
+  if (!ranked.length) root.append(el('p', '', 'Укажи противников, их покупки или цель покупки. Можно добавить статистику героя из OpenDota.'));
   return gear[0]?.item;
 }
 
-function recommendationCard(name, reasons, first) {
+function fitsBoots(name) {
+  const key = items[name];
+  const ownedBoots = inventory.map(item => items[item]).filter(item => bootItems.has(item));
+  if (!ownedBoots.length) return true;
+  const components = itemInfo.get(key)?.components || [];
+  return ownedBoots.length === 1 && components.includes(ownedBoots[0]);
+}
+
+function replaceComponents(name) {
+  const {slots} = purchaseDetails(name, null);
+  if (!slots.length) {
+    addFromMatch(name);
+    return;
+  }
+  const consumed = new Set(slots);
+  const firstSlot = Math.min(...slots);
+  inventory = inventory.flatMap((item, index) =>
+    index === firstSlot ? [name] : consumed.has(index) ? [] : [item]);
+  renderInventory();
+  notify('Компоненты заменены: ' + name);
+}
+
+function recommendationCard(entry, first) {
+  const name = entry.item;
+  const reasons = [...entry.details.reasons, ...entry.price.lines];
+  const replacesComponents = entry.price.slots.length > 0;
   const card = el('div', first ? 'rec priority' : 'rec');
   const visual = el('div');
   addImage(visual, name);
@@ -289,8 +325,16 @@ function recommendationCard(name, reasons, first) {
   if (first) content.append(el('small', '', 'Следующая покупка'));
   content.append(el('h3', '', name));
   for (const reason of reasons) content.append(el('p', '', reason));
-  const button = el('button', '', 'В инвентарь');
-  button.onclick = () => addFromMatch(name);
+  const button = el('button', '', replacesComponents ? 'Заменить компоненты' : 'В инвентарь');
+  button.onclick = event => {
+    const restoreFocus = event.detail === 0 || document.activeElement === button;
+    if (replacesComponents) replaceComponents(name);
+    else addFromMatch(name);
+    if (restoreFocus && !button.isConnected) {
+      const next = $('recommendations').querySelector('.rec button') || $('recommend');
+      next.focus({preventScroll: true});
+    }
+  };
   content.append(button);
   card.append(visual, content);
   return card;
@@ -298,9 +342,13 @@ function recommendationCard(name, reasons, first) {
 
 let buildRequest = 0;
 let predictionRequest = 0;
+let matchStatRequest = 0;
 function resetAnalysis() {
   buildRequest++;
   predictionRequest++;
+  matchStatRequest++;
+  $('match-popular').disabled = false;
+  $('match-popular-status').textContent = '';
   currentPopularity = null;
   $('popularity').replaceChildren();
   $('predictions').replaceChildren();
@@ -312,21 +360,50 @@ function resetAnalysis() {
 function purchaseData(hero) {
   const id = heroIds.get(hero);
   if (!id) return Promise.reject(new Error('Missing hero ID'));
-  if (!popularity.has(id)) {
-    popularity.set(id, getData('heroes/' + id + '/itemPopularity').catch(error => {
-      popularity.delete(id);
+  const cached = popularity.get(id);
+  if (cached && cached.expires > Date.now()) return cached.data;
+  const entry = {
+    expires: Date.now() + 30 * 60 * 1000,
+    data: getData('heroes/' + id + '/itemPopularity').catch(error => {
+      if (popularity.get(id) === entry) popularity.delete(id);
       throw error;
-    }));
-  }
-  return popularity.get(id);
+    })
+  };
+  popularity.set(id, entry);
+  return entry.data;
 }
 
 function topItems(data, stage, limit) {
-  return Object.entries(data[stage] || {})
+  return Object.entries(data?.[stage] || {})
     .filter(([id, count]) => itemNames.has(id) && count > 0)
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([id, count]) => ({name: itemNames.get(id), count}));
+}
+
+async function loadMatchPopularity() {
+  const request = ++matchStatRequest;
+  const root = $('match-popular-status');
+  const trigger = $('match-popular');
+  const hero = $('hero').value;
+  trigger.disabled = true;
+  root.textContent = 'Загружаем покупки для ' + hero + '…';
+  try {
+    await catalogs;
+    if (!heroIds.has(hero) || !itemNames.size) await loadCatalogs();
+    const data = await purchaseData(hero);
+    if (request !== matchStatRequest) return;
+    const hasSample = stages.some(([key]) => topItems(data, key, 1).length);
+    currentPopularity = hasSample ? data : null;
+    renderCounters();
+    root.textContent = hasSample
+      ? 'Учтены покупки из общей выборки OpenDota, без фильтра по патчу, позиции или режиму.'
+      : 'Для этого героя пока нет данных о покупках.';
+  } catch {
+    if (request === matchStatRequest) root.textContent = 'Статистика временно недоступна. Ситуативные рекомендации работают.';
+  } finally {
+    if (request === matchStatRequest) trigger.disabled = false;
+  }
 }
 
 async function showPopularity() {
@@ -525,22 +602,32 @@ function loadCatalogs() {
     getData('constants/heroes'), getData('constants/items'), getData('constants/patch')
   ]).then(([heroResult, itemResult, patchResult]) => {
     const updated = {...cachedCatalogs};
-    if (heroResult.status === 'fulfilled') updated.heroes = heroResult.value;
-    if (itemResult.status === 'fulfilled') {
-      updated.items = Object.fromEntries(Object.entries(itemResult.value).map(([key, value]) => [key, {
-        id: value.id, dname: value.dname, cost: value.cost, qual: value.qual, components: value.components
-      }]));
-    }
-    if (patchResult.status === 'fulfilled') updated.patch = patchResult.value.at(-1)?.name;
-    if ([heroResult, itemResult, patchResult].some(result => result.status === 'fulfilled')) {
+    const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+    const heroData = isRecord(heroResult.value) ? Object.fromEntries(Object.entries(heroResult.value).filter(
+      ([, entry]) => isRecord(entry) && typeof entry.name === 'string' &&
+        typeof entry.localized_name === 'string' && Number.isInteger(entry.id)
+    )) : null;
+    const itemData = isRecord(itemResult.value) ? Object.fromEntries(Object.entries(itemResult.value).filter(
+      ([key, entry]) => /^\w+$/.test(key) && isRecord(entry) &&
+        Number.isInteger(entry.id) && typeof entry.dname === 'string'
+    ).map(([key, entry]) => [key, {
+      id: entry.id, dname: entry.dname, cost: entry.cost, qual: entry.qual,
+      components: Array.isArray(entry.components) ? entry.components.filter(key => typeof key === 'string') : []
+    }])) : null;
+    const patchName = Array.isArray(patchResult.value) ? patchResult.value.at(-1)?.name : null;
+    const hasHeroes = heroData && Object.keys(heroData).length;
+    const hasItems = itemData && Object.keys(itemData).length;
+    if (hasHeroes) updated.heroes = heroData;
+    if (hasItems) updated.items = itemData;
+    if (typeof patchName === 'string') updated.patch = patchName;
+    if (hasHeroes || hasItems || typeof patchName === 'string') {
       cachedCatalogs = updated;
       integrateCatalog(updated);
       writeLocal(catalogStorage, updated);
     }
     const patch = cachedCatalogs.patch;
-    const offline = heroResult.status === 'rejected' || itemResult.status === 'rejected';
     $('data-status').textContent = patch ? 'Патч в справочнике OpenDota: ' + patch : 'Номер патча OpenDota сейчас недоступен.';
-    if (offline) $('data-status').textContent += ' Используются сохранённые или встроенные справочники.';
+    if (!hasHeroes || !hasItems) $('data-status').textContent += ' Используются сохранённые или встроенные справочники.';
   }).finally(() => { catalogRequest = null; });
   return catalogRequest;
 }
@@ -640,6 +727,7 @@ $('priority').onchange = updatePurchaseAdvice;
 $('match-stage').onchange = updatePurchaseAdvice;
 $('match-gold').oninput = updatePurchaseAdvice;
 $('popular').onclick = showPopularity;
+$('match-popular').onclick = loadMatchPopularity;
 $('predict').onclick = showPredictions;
 $('record-item').onclick = () => {
   const owner = $('enemy-owner').value;
@@ -664,6 +752,19 @@ function confirmAction(message, action) {
     action();
   }
 }
+
+document.addEventListener('deletebuild', event => {
+  confirmAction('Удалить эту сборку с устройства?', () => {
+    const index = builds.indexOf(event.detail);
+    if (index < 0) return;
+    if (persist(builds.filter((_, current) => current !== index))) {
+      renderBuilds();
+      notify('Сборка удалена.');
+    } else {
+      notify('Не удалось удалить сборку.');
+    }
+  });
+});
 
 document.addEventListener('openbuild', event => {
   const load = () => {

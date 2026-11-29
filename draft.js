@@ -174,10 +174,11 @@
       });
       const teamTraits = new Set([...allies].flatMap(name => heroInfo.get(name)?.roles || []));
       const needs = allies.size ? [...teamNeeds.keys()].filter(trait => !teamTraits.has(trait)) : [];
-      const picks = Object.keys(heroes).filter(name => !allies.has(name) && !enemies.has(name))
-        .map(name => rate(name, samples, needs))
-        .filter(pick => pick.fit.length || pick.references.length)
-        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+      const ranked = Object.keys(heroes).filter(name => !allies.has(name) && !enemies.has(name))
+        .map(name => rate(name, samples, needs));
+      const roleMatches = ranked.filter(pick => pick.fit.length);
+      const options = roleMatches.length ? roleMatches : ranked.filter(pick => pick.references.length);
+      const picks = options.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
         .slice(0, 6);
       results.replaceChildren();
       if (!picks.length) {
@@ -188,6 +189,7 @@
         ? 'OpenDota: матчи без фильтра по патчу, позиции или режиму. Пары с выборкой меньше 25 матчей не учитываются.'
         : roster.length ? 'Статистика по выбранным врагам недоступна. Подбор опирается на роли и возможности героев.'
         : 'Подбор по ролям и возможностям героев. Добавь врагов, чтобы учесть очные встречи.'));
+      if (!roleMatches.length) results.append(el('p', '', 'Данных о выбранной позиции нет. Показаны варианты по очным встречам.'));
       results.append(...picks.map(renderPick));
     } catch {
       if (version === generation) results.textContent = 'Подбор временно недоступен. Повтори запрос позже.';

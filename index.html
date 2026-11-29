@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>.build — Dota 2</title>
+<meta name="build-release" content="1.0.0">
+<meta name="description" content="Помощник игрока Dota 2: подбор покупок, драфт и разбор матчей.">
 <link rel="stylesheet" href="./app.css">
 <link rel="stylesheet" href="./training.css">
 <link rel="stylesheet" href="./party.css">
@@ -35,7 +37,9 @@
 <label class="field" for="role">Позиция</label><select id="role"><option value="carry">1 — Керри</option><option value="mid">2 — Мид</option><option value="offlane">3 — Оффлейн</option><option value="soft">4 — Саппорт</option><option value="hard">5 — Полный саппорт</option></select>
 <details id="hero-guide" class="card"><summary>Способности и таланты героя</summary><div id="hero-guide-content"></div></details>
 <h3>Популярные покупки</h3><button class="secondary" id="popular">Загрузить из OpenDota</button><div id="popularity" aria-live="polite"></div>
-<h3>Инвентарь <small id="count"></small></h3><div id="inventory" class="inventory"></div><input id="search" placeholder="Поиск предметов" aria-label="Поиск предметов"><div id="catalog" class="catalog"></div><button class="secondary" id="custom">Добавить свой предмет</button><button class="secondary" data-open="match">Перейти к противникам</button><button id="save">Сохранить сборку</button><p class="status" id="status" aria-live="polite"></p>
+<h3>Инвентарь <small id="count"></small></h3><div id="inventory" class="inventory"></div><input id="search" placeholder="Поиск предметов" aria-label="Поиск предметов"><div id="catalog" class="catalog"></div><details class="card"><summary>Добавить свой предмет</summary>
+<form id="custom-item-form"><label for="custom-item-name">Название предмета</label><input id="custom-item-name" required maxlength="80">
+<button class="secondary" id="custom" type="submit">Добавить в инвентарь</button></form></details><button class="secondary" data-open="match">Перейти к противникам</button><button id="save">Сохранить сборку</button><p class="status" id="status" aria-live="polite"></p>
 </section><section id="page-match" hidden><div class="section-heading"><h2>Матч</h2><button class="secondary compact" id="new-match">Новый матч</button></div><small id="match-context" class="hero-context"></small>
 <h3>Следующая покупка</h3>
 <div class="field-grid">
@@ -43,11 +47,13 @@
     <select id="match-stage"><option value="start">Старт</option><option value="early">Ранняя</option><option value="mid" selected>Средняя</option><option value="late">Поздняя</option></select>
   </label>
   <label for="match-gold">Золото на руках
-    <input id="match-gold" type="number" inputmode="numeric" min="0" max="99999" step="1" placeholder="Любая цена">
+    <input id="match-gold" type="number" inputmode="numeric" min="0" max="99999" step="1" placeholder="Любая цена" aria-describedby="match-gold-error">
   </label>
 </div>
+<p class="field-error" id="match-gold-error" hidden></p>
 <label class="field" for="priority">Цель покупки</label><select id="priority"><option value="">По ситуации</option><option value="damage">Урон</option><option value="survive">Выживаемость</option><option value="control">Защита от контроля</option><option value="push">Осада</option></select>
 <button id="recommend">Обновить рекомендации</button><div id="recommendations" aria-live="polite"></div>
+<button class="secondary compact" id="match-popular">Учесть популярные покупки героя</button><p class="data-status" id="match-popular-status" role="status"></p>
 <h3>Вражеские герои</h3><div id="enemies" class="enemy-list"></div><button class="secondary compact" data-open="draft">Открыть драфт</button>
 <h3>Купленные предметы</h3><label class="field" for="enemy-owner">Противник</label><select id="enemy-owner"></select>
 <label class="field" for="enemy-item">Предмет</label><input id="enemy-item" list="item-options" placeholder="Введи название"><datalist id="item-options"></datalist>
@@ -96,7 +102,7 @@ for(let i=0;i<5;i++){const label=el('label','','Враг '+(i+1));const select=e
 function updateHero(){const x=$('portrait');const name=$('hero').value;const key=heroes[name];x.hidden=!key;x.onerror=()=>x.hidden=true;if(key)x.src=CDN+'heroes/'+key+'.png';else x.removeAttribute('src');x.alt=name;}
 function addImage(parent,name){const key=Object.keys(items).find(k=>k.toLowerCase()===String(name).toLowerCase());if(key)img(parent,CDN+'items/'+items[key]+'.png','');}
 function tile(parent,name){addImage(parent,name);parent.append(el('span','',name));}
-function makeSlot(name,i,editable){const s=el(editable?'button':'div','slot'+(name?' filled':''));if(name)tile(s,name);else{s.textContent='+';s.style.fontSize='24px';}if(editable){s.setAttribute('aria-label',name?'Убрать '+name:'Добавить предмет');s.onclick=()=>{if(name){inventory.splice(i,1);renderInventory();}else $('search').focus();};}return s;}
+function makeSlot(name,i,editable){const s=el(editable?'button':'div','slot'+(name?' filled':''));if(name)tile(s,name);else{s.textContent='+';s.style.fontSize='24px';}if(editable){s.setAttribute('aria-label',name?'Убрать '+name:'Добавить предмет');s.onclick=()=>{if(name){inventory.splice(i,1);renderInventory();$('inventory').children[i]?.focus({preventScroll:true});}else $('search').focus();};}return s;}
 function renderInventory(){$('inventory').replaceChildren();for(let i=0;i<6;i++)$('inventory').append(makeSlot(inventory[i],i,true));$('count').textContent=inventory.length+'/6';document.dispatchEvent(new Event('inventorychange'));}
 function status(s){$('status').textContent=s;}
 function addItem(name){if(!name)return;if(inventory.length>=6){status('Все 6 слотов заняты. Нажми на предмет, чтобы убрать его.');return;}inventory.push(name);renderInventory();status('Добавлен: '+name);}
@@ -128,13 +134,46 @@ function saveBuild(){
   renderBuilds();
   status('Сборка сохранена.');
 }
-function renderBuilds(){const root=$('saved');root.replaceChildren();if(!builds.length)root.textContent='Пока нет сборок';builds.forEach((build,i)=>{const card=el('div','card');card.append(el('h3','',build.hero+' — '+build.mode));if(roles[build.role])card.append(el('small','',roles[build.role]));if(Array.isArray(build.enemies)&&build.enemies.length)card.append(el('p','','Против: '+build.enemies.join(', ')));if(heroes[build.hero])img(card,CDN+'heroes/'+heroes[build.hero]+'.png',build.hero,'hero');const grid=el('div','inventory');for(let j=0;j<6;j++)grid.append(makeSlot(build.items[j],j,false));const open=el('button','secondary','Открыть сборку');open.onclick=()=>document.dispatchEvent(new CustomEvent('openbuild',{detail:build}));const del=el('button','delete','Удалить сборку');del.onclick=()=>{if(persist(builds.filter((_,n)=>n!==i)))renderBuilds();};card.append(grid,open,del);root.append(card);});}
+function renderBuilds(){
+  const root=$('saved');
+  root.replaceChildren();
+  if(!builds.length){
+    root.textContent='Пока нет сборок';
+    return;
+  }
+  for(const build of builds){
+    const card=el('div','card');
+    const title=[build.hero,build.mode].filter(value=>typeof value==='string'&&value.trim()).join(' · ');
+    card.append(el('h3','',title||'Сохранённая сборка'));
+    if(Object.hasOwn(roles,build.role))card.append(el('small','',roles[build.role]));
+    const opponents=Array.isArray(build.enemies)?build.enemies.filter(Boolean):[];
+    if(opponents.length)card.append(el('p','','Против: '+opponents.join(', ')));
+    if(Object.hasOwn(heroes,build.hero))img(card,CDN+'heroes/'+heroes[build.hero]+'.png',build.hero,'hero');
+    const grid=el('div','inventory');
+    for(let index=0;index<6;index++)grid.append(makeSlot(build.items[index],index,false));
+    const open=el('button','secondary','Открыть сборку');
+    open.onclick=()=>document.dispatchEvent(new CustomEvent('openbuild',{detail:build}));
+    const remove=el('button','delete','Удалить сборку');
+    remove.onclick=()=>document.dispatchEvent(new CustomEvent('deletebuild',{detail:build}));
+    card.append(grid,open,remove);
+    root.append(card);
+  }
+}
 $('hero').onchange=updateHero;
 $('search').oninput=renderCatalog;
 $('save').onclick=saveBuild;
-$('custom').onclick=()=>{
-  const name=prompt('Название предмета');
-  if(name&&name.trim())addItem(name.trim());
+$('custom-item-form').onsubmit=event=>{
+  event.preventDefault();
+  const input=$('custom-item-name');
+  const name=input.value.trim();
+  if(!name){
+    status('Введи название предмета.');
+    input.focus();
+    return;
+  }
+  const previous=inventory.length;
+  addItem(name);
+  if(inventory.length>previous)input.value='';
 };
 updateHero();
 renderInventory();
